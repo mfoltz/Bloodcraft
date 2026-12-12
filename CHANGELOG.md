@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## v1.13.27
+
+- fixed first prestige failing after the level reset by using the new rank for rewards and confirmation
+- skipped missing or disabled prestige buffs when granting and restoring rewards
+
 ## v1.13.26
 
 - fixed Nightmare Mode and Primal Rift scaling so persisted units are guarded against duplicate stat scaling across server restarts
