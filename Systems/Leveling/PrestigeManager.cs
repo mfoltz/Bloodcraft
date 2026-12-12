@@ -439,10 +439,11 @@ internal static class PrestigeManager
     }
     public static void PerformPrestige(ChatCommandContext ctx, ulong steamId, PrestigeType parsedPrestigeType, IPrestige handler, KeyValuePair<int, float> xpData)
     {
-        if (!steamId.TryGetPlayerPrestiges(out var prestigeData)
-            || !prestigeData.TryGetValue(parsedPrestigeType, out int updatedPrestigeLevel)) return;
-
+        int previousPrestigeLevel = handler.GetPrestigeLevel(steamId);
         handler.DoPrestige(steamId);
+
+        int updatedPrestigeLevel = handler.GetPrestigeLevel(steamId);
+        if (updatedPrestigeLevel <= previousPrestigeLevel) return;
 
         if (parsedPrestigeType == PrestigeType.Experience)
         {
@@ -463,9 +464,8 @@ internal static class PrestigeManager
 
         LevelingSystem.SetLevel(playerCharacter);
 
-        List<int> buffs = Configuration.ParseIntegersFromString(ConfigService.PrestigeBuffs);
-        PrefabGUID buffPrefab = new(buffs[prestigeLevel - 1]);
-        if (!buffPrefab.GuidHash.Equals(0)) Buffs.TryApplyPermanentBuff(playerCharacter, buffPrefab);
+        PrefabGUID buffPrefab = UpdateBuffsBufferDestroyPatch.PrestigeBuffs.ElementAtOrDefault(prestigeLevel - 1);
+        if (buffPrefab.HasValue()) Buffs.TryApplyPermanentBuff(playerCharacter, buffPrefab);
 
         if (ConfigService.RestedXPSystem) LevelingSystem.UpdateMaxRestedXP(steamId, xpData);
 
@@ -542,9 +542,9 @@ internal static class PrestigeManager
     {
         List<PrefabGUID> prestigeBuffs = UpdateBuffsBufferDestroyPatch.PrestigeBuffs;
 
-        for (int i = 0; i < prestigeLevel; i++)
+        for (int i = 0; i < prestigeLevel && i < prestigeBuffs.Count; i++)
         {
-            Buffs.TryApplyPermanentBuff(character, prestigeBuffs[i]);
+            if (prestigeBuffs[i].HasValue()) Buffs.TryApplyPermanentBuff(character, prestigeBuffs[i]);
         }
     }
     public static void ReplyExperiencePrestigeEffects(User user, int level)
